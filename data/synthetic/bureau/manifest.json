@@ -1,0 +1,524 @@
+{
+  "creforge_version": "1.3.0",
+  "schema_version": 3,
+  "format": "parquet",
+  "chunks": 1,
+  "config_sha256": "81cfc9d027bb00f30fc32d9ab120be383cf173d347301b738e197926dd2d0bc6",
+  "row_counts": {
+    "subject": 50000,
+    "inquiry": 62413,
+    "account": 159768,
+    "account_month": 3597998,
+    "account_party": 174257
+  },
+  "privacy": "Generated entirely from explicit behavioural rules and random draws. No real, row-level or personal data was read or used; identifiers are keyed permutations of row counters. Any resemblance to real persons or accounts is coincidental.",
+  "config": {
+    "profile": {
+      "name": "baseline",
+      "description": "Generic retail credit bureau population under a flat (benign) macro path.\n",
+      "sources": [
+        "Federal Reserve Board, Charge-Off and Delinquency Rates on Loans and Leases at Commercial Banks, via FRED (retrieved 2026-09-26): CORCCACBS and DRCCLACBS (credit cards), CORSFRMACBS and DRSFRMACBS (single-family residential mortgages), COROCLACBS and DROCLACBS (other consumer loans, which include auto and personal loans). Targets use the 2015 Q1 to 2026 Q2 range; the stressed profile uses the 2008 to 2011 peaks.",
+        "FFIEC, Uniform Retail Credit Classification and Account Management Policy (2000): open-end retail credit is charged off at 180 days past due and closed-end retail credit at 120 days; residential mortgages are assessed at 180 days. Sets writeoff_after_months per product.",
+        "Basel Committee on Banking Supervision, IRB approach: 90 days past due as the default definition. Motivates the 90+ DPD bad definition used by validate.",
+        "Overdraft and BNPL: no product-specific public series is used. Their targets are stated assumptions (overdraft as open-end credit like cards; BNPL as short-tenor credit with frequent short delinquency and low loss)."
+      ],
+      "population": {
+        "age_years": [
+          21,
+          70
+        ],
+        "regions": 13,
+        "income_bands": {
+          "B1": {
+            "share": 0.12,
+            "amount_mult": 0.5,
+            "holding_mult": 0.6
+          },
+          "B2": {
+            "share": 0.22,
+            "amount_mult": 0.7,
+            "holding_mult": 0.85
+          },
+          "B3": {
+            "share": 0.25,
+            "amount_mult": 1.0,
+            "holding_mult": 1.0
+          },
+          "B4": {
+            "share": 0.2,
+            "amount_mult": 1.4,
+            "holding_mult": 1.1
+          },
+          "B5": {
+            "share": 0.13,
+            "amount_mult": 2.0,
+            "holding_mult": 1.2
+          },
+          "B6": {
+            "share": 0.08,
+            "amount_mult": 3.0,
+            "holding_mult": 1.3
+          }
+        }
+      },
+      "grades": {
+        "A": {
+          "share": 0.22,
+          "roll_mult": 0.35,
+          "cure_mult": 1.35,
+          "inquiry_rate": 0.02,
+          "approval": 0.93,
+          "utilization": 0.15,
+          "transactor_share": 0.6,
+          "rate_spread": 0.0
+        },
+        "B": {
+          "share": 0.3,
+          "roll_mult": 0.7,
+          "cure_mult": 1.1,
+          "inquiry_rate": 0.028,
+          "approval": 0.85,
+          "utilization": 0.3,
+          "transactor_share": 0.4,
+          "rate_spread": 0.01
+        },
+        "C": {
+          "share": 0.26,
+          "roll_mult": 1.0,
+          "cure_mult": 1.0,
+          "inquiry_rate": 0.036,
+          "approval": 0.72,
+          "utilization": 0.45,
+          "transactor_share": 0.25,
+          "rate_spread": 0.025
+        },
+        "D": {
+          "share": 0.14,
+          "roll_mult": 1.9,
+          "cure_mult": 0.85,
+          "inquiry_rate": 0.05,
+          "approval": 0.55,
+          "utilization": 0.65,
+          "transactor_share": 0.12,
+          "rate_spread": 0.045
+        },
+        "E": {
+          "share": 0.08,
+          "roll_mult": 3.4,
+          "cure_mult": 0.7,
+          "inquiry_rate": 0.07,
+          "approval": 0.35,
+          "utilization": 0.8,
+          "transactor_share": 0.05,
+          "rate_spread": 0.07
+        }
+      },
+      "products": {
+        "credit_card": {
+          "kind": "revolving",
+          "holding_rate": 1.1,
+          "inquiry_share": 0.35,
+          "amount": {
+            "median": 8000.0,
+            "sigma": 0.6
+          },
+          "round_to": 100.0,
+          "tenor_months": null,
+          "max_age_months": 180,
+          "interest_rate": 0.15,
+          "rate_grade_sensitivity": 1.0,
+          "secured": false,
+          "min_payment_pct": 0.05,
+          "writeoff_after_months": 2,
+          "behaviour": {
+            "roll": [
+              0.016,
+              0.25,
+              0.4,
+              0.55,
+              0.65
+            ],
+            "cure": [
+              0.55,
+              0.2,
+              0.12,
+              0.08,
+              0.03
+            ],
+            "back": [
+              0.15,
+              0.1,
+              0.08,
+              0.03
+            ],
+            "restructure": 0.0,
+            "rs_cure": 0.0,
+            "rs_redefault": 0.0,
+            "close": 0.008
+          }
+        },
+        "personal_loan": {
+          "kind": "installment",
+          "holding_rate": 0.35,
+          "inquiry_share": 0.22,
+          "amount": {
+            "median": 15000.0,
+            "sigma": 0.6
+          },
+          "round_to": 100.0,
+          "tenor_months": [
+            24,
+            36,
+            48,
+            60,
+            84
+          ],
+          "max_age_months": 240,
+          "interest_rate": 0.08,
+          "rate_grade_sensitivity": 1.0,
+          "secured": false,
+          "min_payment_pct": null,
+          "writeoff_after_months": 1,
+          "behaviour": {
+            "roll": [
+              0.012,
+              0.28,
+              0.28,
+              0.25,
+              0.25
+            ],
+            "cure": [
+              0.5,
+              0.28,
+              0.22,
+              0.18,
+              0.1
+            ],
+            "back": [
+              0.15,
+              0.1,
+              0.08,
+              0.03
+            ],
+            "restructure": 0.06,
+            "rs_cure": 0.04,
+            "rs_redefault": 0.03,
+            "close": 0.006
+          }
+        },
+        "mortgage": {
+          "kind": "installment",
+          "holding_rate": 0.3,
+          "inquiry_share": 0.06,
+          "amount": {
+            "median": 350000.0,
+            "sigma": 0.5
+          },
+          "round_to": 1000.0,
+          "tenor_months": [
+            300,
+            360,
+            420
+          ],
+          "max_age_months": 240,
+          "interest_rate": 0.042,
+          "rate_grade_sensitivity": 0.3,
+          "secured": true,
+          "min_payment_pct": null,
+          "writeoff_after_months": 2,
+          "behaviour": {
+            "roll": [
+              0.03,
+              0.3,
+              0.25,
+              0.2,
+              0.12
+            ],
+            "cure": [
+              0.6,
+              0.3,
+              0.25,
+              0.22,
+              0.25
+            ],
+            "back": [
+              0.15,
+              0.12,
+              0.1,
+              0.08
+            ],
+            "restructure": 0.25,
+            "rs_cure": 0.05,
+            "rs_redefault": 0.02,
+            "close": 0.004
+          }
+        },
+        "auto_loan": {
+          "kind": "installment",
+          "holding_rate": 0.35,
+          "inquiry_share": 0.1,
+          "amount": {
+            "median": 70000.0,
+            "sigma": 0.5
+          },
+          "round_to": 100.0,
+          "tenor_months": [
+            36,
+            60,
+            84,
+            108
+          ],
+          "max_age_months": 240,
+          "interest_rate": 0.035,
+          "rate_grade_sensitivity": 0.5,
+          "secured": true,
+          "min_payment_pct": null,
+          "writeoff_after_months": 1,
+          "behaviour": {
+            "roll": [
+              0.01,
+              0.25,
+              0.28,
+              0.28,
+              0.28
+            ],
+            "cure": [
+              0.55,
+              0.28,
+              0.22,
+              0.18,
+              0.1
+            ],
+            "back": [
+              0.15,
+              0.1,
+              0.08,
+              0.04
+            ],
+            "restructure": 0.06,
+            "rs_cure": 0.04,
+            "rs_redefault": 0.03,
+            "close": 0.006
+          }
+        },
+        "overdraft": {
+          "kind": "revolving",
+          "holding_rate": 0.08,
+          "inquiry_share": 0.04,
+          "amount": {
+            "median": 20000.0,
+            "sigma": 0.7
+          },
+          "round_to": 100.0,
+          "tenor_months": null,
+          "max_age_months": 180,
+          "interest_rate": 0.08,
+          "rate_grade_sensitivity": 1.0,
+          "secured": false,
+          "min_payment_pct": 0.03,
+          "writeoff_after_months": 2,
+          "behaviour": {
+            "roll": [
+              0.012,
+              0.25,
+              0.4,
+              0.5,
+              0.6
+            ],
+            "cure": [
+              0.55,
+              0.2,
+              0.12,
+              0.08,
+              0.03
+            ],
+            "back": [
+              0.15,
+              0.1,
+              0.08,
+              0.03
+            ],
+            "restructure": 0.0,
+            "rs_cure": 0.0,
+            "rs_redefault": 0.0,
+            "close": 0.006
+          }
+        },
+        "bnpl": {
+          "kind": "installment",
+          "holding_rate": 0.25,
+          "inquiry_share": 0.23,
+          "amount": {
+            "median": 600.0,
+            "sigma": 0.7
+          },
+          "round_to": 10.0,
+          "tenor_months": [
+            3,
+            4,
+            6
+          ],
+          "max_age_months": 240,
+          "interest_rate": 0.0,
+          "rate_grade_sensitivity": 0.0,
+          "secured": false,
+          "min_payment_pct": null,
+          "writeoff_after_months": 1,
+          "behaviour": {
+            "roll": [
+              0.03,
+              0.3,
+              0.45,
+              0.55,
+              0.65
+            ],
+            "cure": [
+              0.6,
+              0.2,
+              0.1,
+              0.06,
+              0.02
+            ],
+            "back": [
+              0.12,
+              0.08,
+              0.05,
+              0.02
+            ],
+            "restructure": 0.0,
+            "rs_cure": 0.0,
+            "rs_redefault": 0.0,
+            "close": 0.0
+          }
+        }
+      },
+      "seasoning": {
+        "floor": 0.5,
+        "peak": 1.35,
+        "peak_age": 15,
+        "tail": 0.85
+      },
+      "macro": {
+        "points": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      },
+      "inquiries": {
+        "recent_window_months": 6,
+        "recent_penalty": 0.35,
+        "withdrawn_share": 0.05
+      },
+      "lenders": 40,
+      "writeoff_after_months": 2,
+      "targets": {
+        "credit_card": {
+          "dpd30_share": [
+            0.015,
+            0.035
+          ],
+          "annual_writeoff_rate": [
+            0.015,
+            0.05
+          ]
+        },
+        "mortgage": {
+          "dpd30_share": [
+            0.012,
+            0.065
+          ],
+          "annual_writeoff_rate": [
+            0.0,
+            0.005
+          ]
+        },
+        "personal_loan": {
+          "dpd30_share": [
+            0.012,
+            0.03
+          ],
+          "annual_writeoff_rate": [
+            0.003,
+            0.03
+          ]
+        },
+        "auto_loan": {
+          "dpd30_share": [
+            0.012,
+            0.03
+          ],
+          "annual_writeoff_rate": [
+            0.003,
+            0.03
+          ]
+        },
+        "overdraft": {
+          "dpd30_share": [
+            0.01,
+            0.035
+          ],
+          "annual_writeoff_rate": [
+            0.01,
+            0.05
+          ]
+        },
+        "bnpl": {
+          "dpd30_share": [
+            0.03,
+            0.1
+          ],
+          "annual_writeoff_rate": [
+            0.003,
+            0.03
+          ]
+        }
+      },
+      "parties": {
+        "enabled": true,
+        "products": {
+          "mortgage": {
+            "joint": 0.4,
+            "guarantor": 0.03
+          },
+          "auto_loan": {
+            "joint": 0.1,
+            "guarantor": 0.08
+          },
+          "personal_loan": {
+            "joint": 0.05,
+            "guarantor": 0.12
+          }
+        },
+        "joint_max_age_gap": 8,
+        "guarantor_age_gap": [
+          20,
+          35
+        ],
+        "guarantor_same_region": 0.7,
+        "guarantor_risky_grades": [
+          "D",
+          "E"
+        ],
+        "guarantor_risky_mult": 2.0,
+        "guarantor_young_age": 25,
+        "guarantor_young_mult": 2.0,
+        "guarantor_grade_weights": {
+          "A": 4.0,
+          "B": 3.0,
+          "C": 2.0,
+          "D": 0.5,
+          "E": 0.25
+        },
+        "guarantor_call": 0.15
+      }
+    },
+    "subjects": 50000,
+    "months": 36,
+    "seed": 42,
+    "start_month": "2023-01",
+    "chunk_size": 50000,
+    "money": "decimal"
+  }
+}
