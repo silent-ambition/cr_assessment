@@ -17,6 +17,7 @@ import time
 import os
 import gc
 from src.data.preprocessing import DataLayer
+from rich import print
 
 def evaluate_model(y_true, y_pred_proba, threshold=0.5):
     y_pred = (y_pred_proba >= threshold).astype(int)
@@ -39,7 +40,7 @@ def evaluate_model(y_true, y_pred_proba, threshold=0.5):
 
 def train_and_evaluate(dataset_name, train_df, val_df, test_df, feature_cols, target_col='target'):
     print(f"\n{'='*60}")
-    print(f"Training on {dataset_name} Data")
+    print(f"[blue]Training on {dataset_name} Data[/blue]")
     print(f"{'='*60}")
 
     x_train, y_train = train_df[feature_cols], train_df[target_col]
@@ -51,7 +52,7 @@ def train_and_evaluate(dataset_name, train_df, val_df, test_df, feature_cols, ta
     print(f"Class Imbalance (neg/pos): {pos_weight:.2f}")
 
     # 1. LightGBM
-    print("\nTraining LightGBM...")
+    print("\n[green]Training LightGBM...[/green]")
     lgb_params = {
         'objective': 'binary',
         'boosting_type': 'gbdt',
@@ -85,6 +86,7 @@ def train_and_evaluate(dataset_name, train_df, val_df, test_df, feature_cols, ta
     gc.collect()
 
     # 2. Random Forest
+    print("\n[green]Training Random Forest...[/green]")
     rf_params = {
         'n_estimators': 150,
         'max_depth': 10,
@@ -119,7 +121,7 @@ def train_and_evaluate(dataset_name, train_df, val_df, test_df, feature_cols, ta
     lgb_model.booster_.save_model(f"models/{dataset_name}_lightgbm.txt")
     joblib.dump(rf_model, f"models/{dataset_name}_random_forest.joblib")
 
-    return results
+    return results, lgb_model
 
 if __name__== "__main__":
     dl = DataLayer()
@@ -144,12 +146,14 @@ if __name__== "__main__":
     lc_val = lc_val.dropna(subset=lc_features)
     lc_test = lc_test.dropna(subset=lc_features)
     
-    lc_results = train_and_evaluate(
+    lc_results, lgb_model = train_and_evaluate(
         "LendingClub", lc_train, lc_val, lc_test, lc_features
     )
 
 
     # 2. CREFORGE PIPELINE
+    print("\n" + "-" * 50)
+    print("\nCREFORGE PIPELINE\n")
     cf_df = dl.load_creforge()
     cf_df = dl.create_creforge_rolling_features(cf_df)
     cf_df = dl.define_creforge_target(cf_df)
@@ -173,8 +177,41 @@ if __name__== "__main__":
         'has_ever_delinquent'
     ]
 
-    cf_results = train_and_evaluate(
+    cf_results, cf_lgb_model = train_and_evaluate(
         "Creforge", cf_train, cf_val, cf_test, cf_features
     )
+
+    print("\n === DERIVING OPTIMAL THRESHOLDS ===")
+    from src.risk.risk_scoring import CreditRiskScorer
+    
+    scorer = CreditRiskScorer()
+    
+    # 1. LendingClub Threshold (Validation Set)
+    # We need the probability predictions on the validation set
+    lc_val_probs = lgb_model.predict_proba(lc_val[lc_features])[:, 1]
+    lc_thresh, lc_f1 = scorer.find_optimal_threshold(lc_val['target'], lc_val_probs, max_false_approval_rate=0.05)
+
+    print(f"[blue]LendingClub Optimal Threshold: {lc_thresh:.4f} (F1: {lc_f1:.4f})[/blue]")
+
+    # 2. Creforge Threshold (Validation Set)
+    cf_val_probs = cf_lgb_model.predict_proba(cf_val[cf_features])[:, 1]
+    cf_thresh, cf_f1 = scorer.find_optimal_threshold(cf_val['target'], cf_val_probs, max_false_approval_rate=0.05)
+
+    print(f"[blue]Creforge Optimal Threshold: {cf_thresh:.4f} (F1: {cf_f1:.4f})[/blue]")
+
+    # Show sample output for LendingClub test set
+    print("\n --- RISK SCORING SAMPLES ---")
+    # Using the same model to score
+    sample_probs = lgb_model.predict(lc_val[lc_features])
+    sample_scores = scorer.generate_risk_scores(sample_probs)
+
+    results_df = pd.DataFrame({
+        'Predicted Probability': sample_probs,
+        'Risk Score': sample_scores,
+        'Risk Category': [scorer.assign_risk_category(s) for s in sample_scores],
+        'Eligibility': [scorer.evaluate_eligibility(s, (1-lc_thresh)*100) for s in sample_scores]
+    })
+
+    print(results_df.head(10).to_string())
 
 

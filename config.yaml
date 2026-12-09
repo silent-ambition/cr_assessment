@@ -1,7 +1,7 @@
 seed: 42
 creforge_version: "1.3.0"
 lendingclub:
-  raw_path: "data/raw/accepted_2007_to_2018Q4.csv"
+  raw_path: "src/data/raw/accepted_2007_to_2018Q4.csv"
   target_col: "loan_status"
   drop_cols: [
     "total_rec_prncp", "total_rec_int", "total_rec_late_fee", "recoveries",
@@ -10,5 +10,5 @@ lendingclub:
     "out_prncp", "out_prncp_inv", "total_pymnt", "total_pymnt_inv"
   ]
 creforge:
-  raw_path: "data/synthetic/bureau/account_month"
+  raw_path: "src/data/synthetic/bureau/account_month"
   min_history_months: 3
