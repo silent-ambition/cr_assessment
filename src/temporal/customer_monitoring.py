@@ -1,10 +1,11 @@
 import pandas as pd
 from src.risk.risk_scoring import CreditRiskScorer
+from rich import print
 
 class CustomerMonitor:
     def __init__(self, creforge_model_path="models/Creforge_lightgbm.txt"):
         import lightgbm as lgb
-        self.creforge_model = CreditRiskScorer(creforge_model_path)
+        self.creforge_model = lgb.Booster(model_file=creforge_model_path)
         self.scorer = CreditRiskScorer()
         self.features = [
             'months_in_arrears', 'status_encoded',
@@ -18,6 +19,7 @@ class CustomerMonitor:
         """
         Takes a single customer's historical dataframe, sorted by month.
         Returns a timeline of eligibility status changes.
+        Note: threshold score is (1 - 0.8120) * 100 = 18.8
         """
         timeline = []
 
@@ -28,14 +30,14 @@ class CustomerMonitor:
                 score = None
                 prob = None
             else:
-                # 2. Predict
+                # 2. Predict default probability
                 x = pd.DataFrame([row[self.features]])
-                prob = self.model.predict(x)[0]
+                prob = self.creforge_model.predict(x)[0]
 
                 # 3. Score
                 score = self.scorer.generate_risk_scores(prob)
 
-                # 4. Evaluate
+                # 4. Evaluate based on policy threshold
                 status = self.scorer.evaluate_eligibility(score, threshold_score)
 
             timeline.append({
@@ -49,3 +51,44 @@ class CustomerMonitor:
         
         
         return pd.DataFrame(timeline)
+
+if __name__ == "__main__":
+    # --- Demonstration script ---
+    # Load prepared creforge data
+    from src.data.preprocessing import DataLayer
+    dl = DataLayer()
+    print("Loading Creforge data for monitoring demo...")
+    creforge_data = dl.load_creforge()
+    
+    cf_df = dl.load_creforge()
+    cf_df = dl.create_creforge_rolling_features(cf_df)
+    cf_df = dl.define_creforge_target(cf_df)
+    cf_modeling_df = dl.prepare_creforge_for_modeling(cf_df)
+
+
+    # Find a customer who has a mix of current and delinquent months
+    print("[green]Finding a customer with historical delinquency transitions...[/green]")
+    
+    # We group by account and check if they have both delinquent and current status
+    account_groups = cf_modeling_df.groupby('account_id')['status_encoded'].nunique()
+    multi_state_accounts = account_groups[account_groups > 1].index
+
+    if len(multi_state_accounts) > 0:
+        # Pick the first one that has enough history
+        target_account = multi_state_accounts[0]
+        customer_history = cf_modeling_df[cf_modeling_df['account_id'] == target_account].copy()
+
+        # Sort by month
+        customer_history = customer_history.sort_values('as_of_month')
+
+        print(f"\nGenerating Eligibility Timeline for Account: {target_account}")
+
+        monitor = CustomerMonitor()
+        timeline = monitor.get_eligibility_timeline(customer_history)
+
+        print(timeline.to_string(index=False))
+    else:
+        print("No accounts with varying states found in the sample.")
+
+
+    

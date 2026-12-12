@@ -17,12 +17,13 @@ import time
 import os
 import gc
 from src.data.preprocessing import DataLayer
+from src.evaluation.visualizations import plot_evaluation_curves, plot_confusion_matrix, plot_feature_importance
 from rich import print
 
 def evaluate_model(y_true, y_pred_proba, threshold=0.5):
     y_pred = (y_pred_proba >= threshold).astype(int)
 
-    tn, fp, fn, tp = confusion_matrix(y_true, y_pred).ravel()
+    tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
 
     # Credit specific metrics
     false_approval_rate = fp / (fp + tn) if (fp + tn) > 0 else 0
@@ -199,10 +200,17 @@ if __name__== "__main__":
 
     print(f"[blue]Creforge Optimal Threshold: {cf_thresh:.4f} (F1: {cf_f1:.4f})[/blue]")
 
+    # Plot evaluation curves (LendingClub test set)
+    lc_test_probs = lgb_model.predict_proba(lc_test[lc_features])[:, 1]
+    lc_preds_bin = (lc_test_probs >= lc_thresh).astype(int)
+    plot_evaluation_curves(lc_test['target'], lc_test_probs, "LightGBM", "LendingClub")
+    plot_confusion_matrix(lc_test['target'], lc_preds_bin, "LightGBM", "LendingClub")
+    plot_feature_importance(lgb_model, lc_features, "LightGBM", "LendingClub")
+
     # Show sample output for LendingClub test set
     print("\n --- RISK SCORING SAMPLES ---")
     # Using the same model to score
-    sample_probs = lgb_model.predict(lc_val[lc_features])
+    sample_probs = lgb_model.predict_proba(lc_val[lc_features])[:, 1]
     sample_scores = scorer.generate_risk_scores(sample_probs)
 
     results_df = pd.DataFrame({
@@ -211,6 +219,13 @@ if __name__== "__main__":
         'Risk Category': [scorer.assign_risk_category(s) for s in sample_scores],
         'Eligibility': [scorer.evaluate_eligibility(s, (1-lc_thresh)*100) for s in sample_scores]
     })
+
+    
+    cf_test_probs = cf_lgb_model.predict_proba(cf_test[cf_features])[:, 1]
+    cf_preds_bin = (cf_test_probs >= cf_thresh).astype(int)
+    plot_evaluation_curves(cf_test['target'], cf_test_probs, "LightGBM", "Creforge")
+    plot_confusion_matrix(cf_test['target'], cf_preds_bin, "LightGBM", "Creforge")
+    plot_feature_importance(cf_lgb_model, cf_features, "LightGBM", "Creforge")
 
     print(results_df.head(10).to_string())
 
