@@ -17,7 +17,7 @@ python -m src.models.train_model
 python -m src.temporal.customer_monitoring
 ```
 
-Training takes ~20 minutes on this machine and writes models to `models/` and figures to `reports/figures/`. Paths are configured in `config.yaml` and resolved relative to the project root.
+Training takes ~20 minutes on optimal machine and writes models to `models/` and figures to `reports/figures/`. Paths are configured in `config.yaml` and resolved relative to the project root.
 
 ## 3. Model Results (Test Set)
 
